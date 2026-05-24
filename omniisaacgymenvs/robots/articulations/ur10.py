@@ -50,10 +50,8 @@ class UR10(Robot):
         self._name = name
 
         if self._usd_path is None:
-            assets_root_path = get_assets_root_path()
-            if assets_root_path is None:
-                carb.log_error("Could not find Isaac Sim assets folder")
-            self._usd_path = "omniverse://localhost/Projects/J3soon/Isaac/2022.1/Isaac/Robots/UR10/ur10_instanceable.usd"
+            import os
+            self._usd_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../usd/UR10/ur10_instanceable.usd"))
 
         # Depends on your real robot setup
         self._position = torch.tensor([0.0, 0.0, 0.0]) if translation is None else translation

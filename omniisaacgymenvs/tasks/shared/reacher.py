@@ -104,7 +104,8 @@ class ReacherTask(RLTask):
 
     def set_up_scene(self, scene: Scene) -> None:
         self._stage = get_current_stage()
-        self._assets_root_path = 'omniverse://localhost/Projects/J3soon/Isaac/2022.1'
+        import os
+        self._assets_root_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../usd"))
         self.get_arm()
         self.get_object()
         self.get_goal()
@@ -153,7 +154,7 @@ class ReacherTask(RLTask):
     def get_object(self):
         self.object_start_translation = torch.tensor([0.0, 0.0, 0.0], device=self.device)
         self.object_start_orientation = torch.tensor([1.0, 0.0, 0.0, 0.0], device=self.device)
-        self.object_usd_path = f"{self._assets_root_path}/Isaac/Props/Blocks/block_instanceable.usd"
+        self.object_usd_path = f"{self._assets_root_path}/Blocks/block_instanceable.usd"
         add_reference_to_stage(self.object_usd_path, self.default_zero_env_path + "/object")
         obj = XFormPrim(
             prim_path=self.default_zero_env_path + "/object/object",
@@ -169,7 +170,7 @@ class ReacherTask(RLTask):
         self.goal_start_translation = torch.tensor([0.0, 0.0, 0.0], device=self.device) + self.goal_displacement_tensor
         self.goal_start_orientation = torch.tensor([1.0, 0.0, 0.0, 0.0], device=self.device)
 
-        self.goal_usd_path = f"{self._assets_root_path}/Isaac/Props/Blocks/block_instanceable.usd"
+        self.goal_usd_path = f"{self._assets_root_path}/Blocks/block_instanceable.usd"
         add_reference_to_stage(self.goal_usd_path, self.default_zero_env_path + "/goal")
         goal = XFormPrim(
             prim_path=self.default_zero_env_path + "/goal/object",
