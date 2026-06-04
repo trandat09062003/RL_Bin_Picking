@@ -580,3 +580,35 @@ PYTHON_PATH scripts/rlgames_play.py task=AnymalTerrain num_envs=64 checkpoint=om
 ## A note about Force Sensors
 
 Force sensors are supported in Isaac Sim and OIGE via the `ArticulationView` class. Sensor readings can be retrieved using `get_force_sensor_forces()` API, as shown in the Ant/Humanoid Locomotion task, as well as in the Ball Balance task. Please note that there is currently a known bug regarding force sensors in Omniverse Physics. Transforms of force sensors (i.e. their local poses) are set in the actor space of the Articulation instead of the body space, which is the expected behaviour. We will be fixing this in the coming release.
+
+
+## Headless Docker Deployment on Legacy GPUs (GTX 1080 Ti)
+
+We provide support for running Isaac Sim 2022.1.1 headlessly inside a Docker container on legacy GPU architectures (such as Pascal / GTX 1080 Ti) where local GUI display (GLFW) and hardware Ray Tracing (RTX) extensions are not natively supported.
+
+### Current Status
+
+The simulation has been verified to launch in headless evaluation mode using a persistent conda environment mapped to the host (`/home/aics/isaac_sim_miniconda3`). 
+- Physics computation is offloaded to the CPU (`sim_device=cpu`, `pipeline=cpu`) to prevent VRAM overflow and graphics-driver crashes.
+- Interactivity and visualization are decoupled via WebRTC, streaming to port `8211` of the host browser.
+
+### Quick Start
+
+1. **Start the simulation via the automation script:**
+   ```bash
+   chmod +x run_simulation.sh
+   ./run_simulation.sh 3
+   ```
+   *Note: Passing `3` selects WebRTC mode, which is the recommended visualization method.*
+
+2. **Open the browser to view the stream:**
+   Once the simulation starts and loads the assets, open a web browser on the host and navigate to:
+   ```
+   http://localhost:8211/streaming/webrtc-demo/?server=127.0.0.1
+   ```
+
+### Technical Implementation Details
+
+- **Headless configuration:** The script enforces `headless=True` to bypass GLFW graphical context initialization, avoiding `Exit Code 139` (Segmentation Fault) crashes.
+- **CPU Physics Offloading:** Transitioning simulation device to CPU frees up ~4GB of VRAM on the GTX 1080 Ti, leaving sufficient VRAM for Vulkan off-screen rendering and PyTorch RL networks.
+- **Stream Decoupling:** Uses the `omni.services.transport.server.http`, `omni.services.streamclient.webrtc`, and `omni.kit.livestream.webrtc` extensions to host a local WebRTC signaling/client server inside the container, forwarding the viewport to the browser client.

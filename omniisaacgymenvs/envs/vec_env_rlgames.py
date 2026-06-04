@@ -38,6 +38,44 @@ from datetime import datetime
 # VecEnv Wrapper for RL training
 class VecEnvRLGames(VecEnvBase):
 
+    def __init__(self, headless: bool, sim_device: int = 0) -> None:
+        super().__init__(headless, sim_device)
+        
+        # Monkey-patch get_assets_root_path to bypass local discovery stat segmentation faults
+        try:
+            import omni.isaac.core.utils.nucleus as nucleus
+            nucleus.get_assets_root_path = lambda: "http://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/2022.1"
+            print("==================================================================")
+            print("Successfully monkey-patched get_assets_root_path to bypass Nucleus stat segfault!")
+            print("==================================================================")
+        except Exception as e:
+            print(f"Failed to monkey-patch get_assets_root_path: {e}")
+
+        import os
+        livestream_type = os.environ.get("ENABLE_LIVESTREAM", "")
+        if livestream_type:
+            from omni.isaac.core.utils.extensions import enable_extension
+            if livestream_type.lower() == "webrtc":
+                print("==================================================================")
+                print("Enabling WebRTC Livestreaming...")
+                print("You can view the simulation in your web browser at:")
+                print("http://localhost:8211/streaming/webrtc-demo/?server=127.0.0.1")
+                print("==================================================================")
+                enable_extension("omni.kit.livestream.webrtc")
+            elif livestream_type.lower() == "native":
+                print("==================================================================")
+                print("Enabling Native Streaming Client Livestreaming...")
+                print("Please open the Omniverse Streaming Client on your host and connect to 127.0.0.1")
+                print("==================================================================")
+                enable_extension("omni.kit.livestream.native")
+            elif livestream_type.lower() == "websocket":
+                print("==================================================================")
+                print("Enabling WebSocket Livestreaming...")
+                print("Please open your web browser and navigate to:")
+                print("http://localhost:8000/ -or- http://localhost:8011/")
+                print("==================================================================")
+                enable_extension("omni.kit.livestream.websocket")
+
     def _process_data(self):
         self._obs = torch.clamp(self._obs, -self._task.clip_obs, self._task.clip_obs).to(self._task.rl_device).clone()
         self._rew = self._rew.to(self._task.rl_device).clone()

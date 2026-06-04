@@ -1,4 +1,4 @@
-# Copyright (c) 2018-2022, NVIDIA Corporation
+                                                    # Copyright (c) 2018-2022, NVIDIA Corporation
 # Copyright (c) 2022-2023, Johnson Sun
 # All rights reserved.
 #
@@ -61,8 +61,15 @@ class UR10ReacherDemo(UR10ReacherTask):
         return
 
     def create_camera(self):
+        if self._cfg.get("headless", False):
+            print("Running in headless mode. Viewport creation skipped.")
+            self.view_port = None
+            return
         stage = omni.usd.get_context().get_stage()
         self.view_port = omni.kit.viewport_legacy.get_default_viewport_window()
+        if self.view_port is None:
+            print("Viewport is not available in headless mode. Camera creation skipped.")
+            return
         # Create camera
         self.camera_path = "/World/Camera"
         self.perspective_path = "/OmniverseKit_Persp"
@@ -73,7 +80,12 @@ class UR10ReacherDemo(UR10ReacherTask):
 
     def set_up_keyboard(self):
         self._input = carb.input.acquire_input_interface()
-        self._keyboard = omni.appwindow.get_default_app_window().get_keyboard()
+        app_window = omni.appwindow.get_default_app_window()
+        if app_window is None:
+            print("App window is not available in headless mode. Keyboard controls will be disabled.")
+            self._keyboard = None
+            return
+        self._keyboard = app_window.get_keyboard()
         self._sub_keyboard = self._input.subscribe_to_keyboard_events(self._keyboard, self._on_keyboard_event)
         self._key_to_control = {
             # Joint 0
@@ -103,7 +115,7 @@ class UR10ReacherDemo(UR10ReacherTask):
             elif event.input.name == "ESCAPE":
                 self._prim_selection.clear_selected_prim_paths()
             elif event.input.name == "C":
-                if self._selected_id is not None:
+                if self._selected_id is not None and self.view_port is not None:
                     if self.view_port.get_active_camera() == self.camera_path:
                         self.view_port.set_active_camera(self.perspective_path)
                     else:
@@ -112,6 +124,8 @@ class UR10ReacherDemo(UR10ReacherTask):
             self._current_command = [0.0] * 6
 
     def update_selected_object(self):
+        if self.view_port is None:
+            return
         self._previous_selected_id = self._selected_id
         selected_prim_paths = self._prim_selection.get_selected_prim_paths()
         if len(selected_prim_paths) == 0:
@@ -127,6 +141,8 @@ class UR10ReacherDemo(UR10ReacherTask):
                 print("The selected prim was not a UR10")
 
     def _update_camera(self):
+        if self.view_port is None:
+            return
         base_pos = self.base_pos[self._selected_id, :].clone()
         base_quat = self.base_quat[self._selected_id, :].clone()
 
